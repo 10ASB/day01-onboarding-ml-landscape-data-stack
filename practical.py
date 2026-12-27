@@ -17,8 +17,13 @@ print('Iris rows', len(iris), 'missing', iris.isna().sum().sum(),
       'petal length/width correlation', iris.iloc[:,2].corr(iris.iloc[:,3]))
 table = pd.read_csv(StringIO(data('Titanic').to_csv(index=False)))
 assert table.Freq.sum() == 2201
-print('Total aboard', table.Freq.sum(), 'survival fraction',
-      table.loc[table.Survived=='Yes','Freq'].sum()/table.Freq.sum())
+# Group rows have unequal weights. Show how a row average distorts survival.
+survivors = table.Survived.eq('Yes')
+weighted = np.average(survivors, weights=table.Freq)
+print('Unweighted share of group rows marked Yes', survivors.mean())
+print('Passenger-weighted survival', weighted)
+np.testing.assert_allclose(weighted, 711/2201)
+print('Total aboard', table.Freq.sum())
 for key in ['Class','Sex','Age']:
     counts = table.groupby([key,'Survived']).Freq.sum().unstack()
     print('Survival by', key, counts.Yes/counts.sum(axis=1))
