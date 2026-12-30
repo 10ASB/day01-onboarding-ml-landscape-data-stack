@@ -15,15 +15,22 @@ def main():
     students.info()
     print(students.describe(), students.branch.value_counts())
     print(students.score.apply(lambda x: x / 100))
-    print(students.merge(branches, on="branch"))
+    # An inner join silently loses students with unknown branch codes.
+    joined = students.merge(branches, on="branch", how="left",
+                            validate="many_to_one", indicator=True)
+    missing = joined.loc[joined["_merge"] == "left_only", "branch"].unique()
+    if len(missing):
+        raise ValueError(f"Unmapped branch codes: {missing.tolist()}")
+    print(joined.drop(columns="_merge"))
     assert students.groupby("branch").score.mean()["AI"] == 90
     iris = load_iris(as_frame=True).frame
     print("Iris shape:", iris.shape)
     print("Class counts:", iris.target.value_counts())
     print("Missing values:", iris.isna().sum())
-    print("Feature means:", iris.mean())
+    print("Feature means:", iris.drop(columns="target").mean())
     print("Class means:", iris.groupby("target").mean())
     assert iris.shape == (150, 5)
 
 if __name__ == "__main__":
     main()
+
