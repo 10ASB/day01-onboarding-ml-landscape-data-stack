@@ -27,3 +27,13 @@ print('Total aboard', table.Freq.sum())
 for key in ['Class','Sex','Age']:
     counts = table.groupby([key,'Survived']).Freq.sum().unstack()
     print('Survival by', key, counts.Yes/counts.sum(axis=1))
+
+# Reconstruct overall survival from class-level rates and passenger counts.
+by_class = table.groupby(['Class', 'Survived']).Freq.sum().unstack(fill_value=0)
+by_class['aboard'] = by_class.Yes + by_class.No
+by_class['survival'] = by_class.Yes / by_class.aboard
+by_class['share_of_survivors'] = by_class.Yes / by_class.Yes.sum()
+print('Chance of surviving within each class versus share of all survivors')
+print(by_class[['aboard', 'survival', 'share_of_survivors']])
+np.testing.assert_allclose(by_class.share_of_survivors.sum(), 1)
+np.testing.assert_allclose(np.average(by_class.survival, weights=by_class.aboard), weighted)
